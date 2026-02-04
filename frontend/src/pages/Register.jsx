@@ -1,6 +1,7 @@
 import { useForm } from "react-hook-form";
-import { useState } from "react";
-import WebcamCapture from "../components/WebcamCapture";
+import { useRef, useState } from "react";
+import WebcamCapture from "../components/webcam/WebcamCapture";
+import LivenessCheck from "../components/liveness/LivenessCheck";
 import axios from "axios";
 import { Link } from "react-router-dom";
 
@@ -13,16 +14,21 @@ export default function Register() {
     formState: { errors, isSubmitting },
   } = useForm();
 
+  const webcamRef = useRef(null);
+
+  const [cameraOn, setCameraOn] = useState(false);
+  const [livenessPassed, setLivenessPassed] = useState(false);
   const [faceDescriptor, setFaceDescriptor] = useState(null);
   const [message, setMessage] = useState("");
 
-  //   const onFaceCapture = (descriptor) => {
-  //     setFaceDescriptor(descriptor);
-  //   };
-
   const onSubmit = async (data) => {
+    if (!livenessPassed) {
+      setMessage("Please complete liveness verification");
+      return;
+    }
+
     if (!faceDescriptor) {
-      setMessage("Please capture your face before signing up");
+      setMessage("Please capture your face");
       return;
     }
 
@@ -34,6 +40,11 @@ export default function Register() {
         email: data.email,
         password: data.password,
         faceDescriptor,
+        liveness: {
+          passed: true,
+          completedAt: Date.now(),
+          type: "blink-head",
+        },
       });
 
       setMessage("Signup successful");
@@ -48,7 +59,7 @@ export default function Register() {
         onSubmit={handleSubmit(onSubmit)}
         className="w-full max-w-sm space-y-5"
       >
-        <h1 className="text-xl font-semibold text-center ">Create account</h1>
+        <h1 className="text-xl font-semibold text-center">Create account</h1>
 
         {/* Username */}
         <div>
@@ -88,33 +99,56 @@ export default function Register() {
           )}
         </div>
 
-        {/* Face */}
-        <WebcamCapture onCapture={setFaceDescriptor} />
-        {faceDescriptor && (
-          <p className="text-xs text-green-600">Face captured ✔</p>
-        )}
+        {/* Webcam + Liveness */}
+        <div className="space-y-2">
+          <WebcamCapture
+            webcamRef={webcamRef}
+            cameraOn={cameraOn}
+            setCameraOn={setCameraOn}
+            onCapture={setFaceDescriptor}
+            disabled={!livenessPassed}
+          />
 
+          {cameraOn && !livenessPassed && (
+            <div className="text-center mb-2">
+              <LivenessCheck
+                webcamRef={webcamRef}
+                cameraOn={cameraOn}
+                onSuccess={() => setLivenessPassed(true)}
+              />
+            </div>
+          )}
+
+          {livenessPassed && (
+            <p className="text-xs text-green-600 text-center">
+              Liveness verified ✔
+            </p>
+          )}
+
+          {faceDescriptor && (
+            <p className="text-xs text-green-600 text-center">
+              Face captured ✔
+            </p>
+          )}
+        </div>
+
+        {/* Submit */}
         <button
           type="submit"
           disabled={isSubmitting}
-          className="w-full py-2 border border-gray-100 text-white rounded-md cursor-pointer bg-blue-600 "
+          className="w-full py-2 text-white rounded-md bg-blue-600"
         >
           {isSubmitting ? "Creating..." : "Sign up"}
         </button>
-        <p className="text-center">
-          Already user{" "}
-          <span className="text-blue-500 underline cursor-pointer">
-            <Link to={"/login"}>Login</Link>
-          </span>
+
+        <p className="text-center text-sm">
+          Already a user?{" "}
+          <Link to="/login" className="text-blue-500 underline">
+            Login
+          </Link>
         </p>
-        {message && (
-          <p className="text-center text-sm">
-            {message} You can login now{" "}
-            <span className="text-blue-500 underline cursor-pointer">
-              <Link to={"/login"}>Login</Link>
-            </span>
-          </p>
-        )}
+
+        {message && <p className="text-center text-sm mt-2">{message}</p>}
       </form>
     </div>
   );

@@ -8,21 +8,34 @@ const videoConstraints = {
   facingMode: "user",
 };
 
-export default function WebcamCapture({ onCapture }) {
-  const webcamRef = useRef(null);
+export default function WebcamCapture({
+  onCapture,
+  webcamRef: propWebcamRef,
+  cameraOn: propCameraOn,
+  setCameraOn: propSetCameraOn,
+  disabled = false,
+}) {
+  // Internal state/ref fallback if not provided by parent
+  const localWebcamRef = useRef(null);
+  const [localCameraOn, setLocalCameraOn] = useState(false);
 
-  const [cameraOn, setCameraOn] = useState(false);
+  // Use props if available, otherwise use local
+  const webcamRef = propWebcamRef || localWebcamRef;
+  const isControlled =
+    propCameraOn !== undefined && propSetCameraOn !== undefined;
+  const cameraOn = isControlled ? propCameraOn : localCameraOn;
+  const setCameraOn = isControlled ? propSetCameraOn : setLocalCameraOn;
+
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
-  // Stop camera stream when disabled
+  // Stop camera stream when disabled is turned off
   useEffect(() => {
     if (!cameraOn && webcamRef.current?.video?.srcObject) {
-      webcamRef.current.video.srcObject
-        .getTracks()
-        .forEach((track) => track.stop());
+      const tracks = webcamRef.current.video.srcObject.getTracks();
+      tracks.forEach((track) => track.stop());
     }
-  }, [cameraOn]);
+  }, [cameraOn, webcamRef]);
 
   const hasWebcam = async () => {
     if (!navigator.mediaDevices?.enumerateDevices) return false;
@@ -109,8 +122,12 @@ export default function WebcamCapture({ onCapture }) {
           <div style={{ marginTop: "1rem" }}>
             <button
               onClick={captureFace}
-              disabled={loading}
-              className="border border-gray-400 px-2 py-1 rounded cursor-pointer"
+              disabled={loading || disabled}
+              className={`border px-2 py-1 rounded cursor-pointer ${
+                loading || disabled
+                  ? "bg-gray-200 text-gray-500 border-gray-200 cursor-not-allowed"
+                  : "border-gray-400"
+              }`}
             >
               {loading ? "Scanning..." : "Capture Face"}
             </button>

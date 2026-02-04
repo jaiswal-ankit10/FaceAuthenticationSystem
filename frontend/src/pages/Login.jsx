@@ -1,6 +1,7 @@
 import { useForm } from "react-hook-form";
-import { useState } from "react";
-import WebcamCapture from "../components/WebcamCapture";
+import { useRef, useState } from "react";
+import WebcamCapture from "../components/webcam/WebcamCapture";
+import LivenessCheck from "../components/liveness/LivenessCheck";
 import axios from "axios";
 import { Link, useNavigate } from "react-router-dom";
 
@@ -14,13 +15,21 @@ export default function Login() {
   } = useForm();
 
   const navigate = useNavigate();
+  const webcamRef = useRef(null);
 
+  const [cameraOn, setCameraOn] = useState(false);
+  const [livenessPassed, setLivenessPassed] = useState(false);
   const [faceDescriptor, setFaceDescriptor] = useState(null);
   const [message, setMessage] = useState("");
 
   const onSubmit = async (data) => {
+    if (!livenessPassed) {
+      setMessage("Please complete liveness verification");
+      return;
+    }
+
     if (!faceDescriptor) {
-      setMessage("Please capture your face to login");
+      setMessage("Please capture your face");
       return;
     }
 
@@ -31,10 +40,16 @@ export default function Login() {
         email: data.email,
         password: data.password,
         faceDescriptor,
+        liveness: {
+          passed: true,
+          completedAt: Date.now(),
+          type: "blink-head",
+        },
       });
 
       localStorage.setItem("token", res.data.token);
       localStorage.setItem("userName", res.data.user.userName);
+
       setMessage("Login successful");
       navigate("/home");
     } catch (err) {
@@ -50,39 +65,74 @@ export default function Login() {
       >
         <h1 className="text-xl font-semibold text-center">Login</h1>
 
+        {/* Email */}
         <input
           type="email"
           placeholder="Email"
           className="w-full border-b px-1 py-2 focus:outline-none"
           {...register("email", { required: true })}
         />
+        {errors.email && <p className="text-xs text-red-500">Email required</p>}
 
+        {/* Password */}
         <input
           type="password"
           placeholder="Password"
           className="w-full border-b px-1 py-2 focus:outline-none"
           {...register("password", { required: true })}
         />
-
-        <WebcamCapture onCapture={setFaceDescriptor} />
-        {faceDescriptor && (
-          <p className="text-xs text-green-600">Face captured ✔</p>
+        {errors.password && (
+          <p className="text-xs text-red-500">Password required</p>
         )}
 
+        {/* Webcam + Liveness */}
+        <div className="space-y-2">
+          <WebcamCapture
+            webcamRef={webcamRef}
+            cameraOn={cameraOn}
+            setCameraOn={setCameraOn}
+            onCapture={setFaceDescriptor}
+            disabled={!livenessPassed}
+          />
+
+          {cameraOn && !livenessPassed && (
+            <LivenessCheck
+              webcamRef={webcamRef}
+              cameraOn={cameraOn}
+              onSuccess={() => setLivenessPassed(true)}
+            />
+          )}
+
+          {livenessPassed && (
+            <p className="text-xs text-green-600 text-center">
+              Liveness verified ✔
+            </p>
+          )}
+
+          {faceDescriptor && (
+            <p className="text-xs text-green-600 text-center">
+              Face captured ✔
+            </p>
+          )}
+        </div>
+
+        {/* Submit */}
         <button
           type="submit"
           disabled={isSubmitting}
-          className="w-full py-2 border border-gray-100 rounded-md bg-green-400 cursor-pointer"
+          className="w-full py-2 rounded-md bg-green-500 text-white"
         >
           {isSubmitting ? "Logging in..." : "Login"}
         </button>
-        <p className="text-center">
-          New user{" "}
-          <span className="text-blue-400 underline cursor-pointer">
-            <Link to={"/register"}>Register now</Link>
-          </span>
+
+        <p className="text-center text-sm">
+          New user?{" "}
+          <Link to="/register" className="text-blue-500 underline">
+            Register now
+          </Link>
         </p>
-        {message && <p className="text-center text-sm">{message}</p>}
+
+        {message && <p className="text-center text-sm mt-2">{message}</p>}
       </form>
     </div>
   );

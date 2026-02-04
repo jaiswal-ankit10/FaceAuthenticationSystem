@@ -1,13 +1,21 @@
 import User from "../models/user.model.js";
 import { generateToken } from "../services/token.service.js";
 import { euclideanDistance } from "../utils/distance.js";
+import { validateLiveness } from "../validators/liveness.validator.js";
 const FACE_MATCH_THRESHOLD = 0.45;
 export const registerUser = async (req, res) => {
   try {
-    const { userName, email, password, faceDescriptor } = req.body;
+    const { userName, email, password, faceDescriptor, liveness } = req.body;
     if (!userName || !email || !password || !faceDescriptor) {
       return res.status(400).json({
         message: "Username,Email, password, and face data are required",
+      });
+    }
+
+    const livenessCheck = validateLiveness(liveness);
+    if (!livenessCheck.valid) {
+      return res.status(400).json({
+        message: livenessCheck.reason,
       });
     }
 
@@ -39,10 +47,17 @@ export const registerUser = async (req, res) => {
 };
 export const login = async (req, res) => {
   try {
-    const { email, password, faceDescriptor } = req.body;
+    const { email, password, faceDescriptor, liveness } = req.body;
     if (!email || !password || !faceDescriptor) {
       return res.status(400).json({
         message: "Email,Passwors and FaceDescriptor is required",
+      });
+    }
+
+    const livenessCheck = validateLiveness(liveness);
+    if (!livenessCheck.valid) {
+      return res.status(401).json({
+        message: livenessCheck.reason,
       });
     }
 
