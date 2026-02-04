@@ -1,8 +1,10 @@
 import jwt from "jsonwebtoken";
-export const generateToken = (userId) => {
+export const generateToken = (user) => {
   return jwt.sign(
     {
-      sub: userId,
+      id: user._id,
+      userName: user.userName,
+      email: user.email,
     },
     process.env.JWT_SECRET,
     {

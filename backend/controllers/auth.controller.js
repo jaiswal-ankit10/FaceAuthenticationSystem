@@ -71,9 +71,14 @@ export const login = async (req, res) => {
       });
     }
 
-    const token = generateToken(user._id);
+    const token = generateToken(user);
     return res.status(200).json({
       token,
+      user: {
+        id: user._id,
+        userName: user.userName,
+        email: user.email,
+      },
       message: "Login successful",
     });
   } catch (error) {
@@ -89,6 +94,16 @@ export const getUsers = async (req, res) => {
 
   return res.status(200).json({
     users,
+    message: "User Fetched Successfully",
+  });
+};
+export const getUserById = async (req, res) => {
+  const { id } = req.params;
+
+  const user = await User.findById(id);
+
+  return res.status(200).json({
+    user,
     message: "User Fetched Successfully",
   });
 };

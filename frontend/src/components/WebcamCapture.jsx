@@ -24,6 +24,26 @@ export default function WebcamCapture({ onCapture }) {
     }
   }, [cameraOn]);
 
+  const hasWebcam = async () => {
+    if (!navigator.mediaDevices?.enumerateDevices) return false;
+
+    const devices = await navigator.mediaDevices.enumerateDevices();
+    return devices.some((device) => device.kind === "videoinput");
+  };
+
+  const enableCamera = async () => {
+    setError(null);
+
+    const webcamExists = await hasWebcam();
+
+    if (!webcamExists) {
+      setError("No webcam detected on this system");
+      return;
+    }
+
+    setCameraOn(true);
+  };
+
   const captureFace = async () => {
     setError(null);
     setLoading(true);
@@ -52,11 +72,25 @@ export default function WebcamCapture({ onCapture }) {
     }
   };
 
+  const handleCameraError = (err) => {
+    console.error(err);
+
+    if (err.name === "NotFoundError" || err.name === "DevicesNotFoundError") {
+      setError("No webcam detected on this system");
+    } else if (err.name === "NotAllowedError") {
+      setError("Camera permission denied");
+    } else {
+      setError("Unable to access webcam");
+    }
+
+    setCameraOn(false);
+  };
+
   return (
     <div style={{ textAlign: "center" }}>
       {!cameraOn ? (
         <button
-          onClick={() => setCameraOn(true)}
+          onClick={enableCamera}
           className="border border-gray-400 px-2 py-1 rounded cursor-pointer"
         >
           Enable Camera
@@ -68,6 +102,7 @@ export default function WebcamCapture({ onCapture }) {
             audio={false}
             videoConstraints={videoConstraints}
             screenshotFormat="image/jpeg"
+            onUserMediaError={handleCameraError}
             style={{ borderRadius: "8px" }}
           />
 

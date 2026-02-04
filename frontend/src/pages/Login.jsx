@@ -2,7 +2,7 @@ import { useForm } from "react-hook-form";
 import { useState } from "react";
 import WebcamCapture from "../components/WebcamCapture";
 import axios from "axios";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 
 const API_END_POINT = import.meta.env.VITE_AXIOS_INSTANCE;
 
@@ -13,12 +13,10 @@ export default function Login() {
     formState: { errors, isSubmitting },
   } = useForm();
 
+  const navigate = useNavigate();
+
   const [faceDescriptor, setFaceDescriptor] = useState(null);
   const [message, setMessage] = useState("");
-
-  const onFaceCapture = (descriptor) => {
-    setFaceDescriptor(descriptor);
-  };
 
   const onSubmit = async (data) => {
     if (!faceDescriptor) {
@@ -36,7 +34,9 @@ export default function Login() {
       });
 
       localStorage.setItem("token", res.data.token);
+      localStorage.setItem("userName", res.data.user.userName);
       setMessage("Login successful");
+      navigate("/home");
     } catch (err) {
       setMessage(err.response?.data?.message || "Login failed");
     }

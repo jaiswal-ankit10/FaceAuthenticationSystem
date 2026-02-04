@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Register from "./pages/Register";
 import Login from "./pages/Login";
 import { loadFaceModels } from "./utils/faceApi.util";
+import Home from "./pages/Home";
 
 function App() {
   const [modelsLoaded, setModelsLoaded] = useState(false);
@@ -23,6 +24,7 @@ function App() {
       <Route path="/" element={<Navigate to="/login" />} />
       <Route path="/register" element={<Register />} />
       <Route path="/login" element={<Login />} />
+      <Route path="/home" element={<Home />} />
     </Routes>
   );
 }

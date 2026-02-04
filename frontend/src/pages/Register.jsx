@@ -107,7 +107,14 @@ export default function Register() {
             <Link to={"/login"}>Login</Link>
           </span>
         </p>
-        {message && <p className="text-center text-sm">{message}</p>}
+        {message && (
+          <p className="text-center text-sm">
+            {message} You can login now{" "}
+            <span className="text-blue-500 underline cursor-pointer">
+              <Link to={"/login"}>Login</Link>
+            </span>
+          </p>
+        )}
       </form>
     </div>
   );
